@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check manifest version
+        run: |
+          node -e "const m=require('./manifest.json'); if ('v'+m.version !== process.env.GITHUB_REF_NAME) { console.error('tag/manifest version mismatch'); process.exit(1) }"
+
+      # wasm 随插件 release 发布（下载即代码：main.js 内的 sha256 常量必须与这里的
+      # 提取结果一致——两边都由 npm plantuml-rs@0.5.7 生成）。
+      - name: Extract wasm asset from npm
+        run: |
+          PKG_VERSION=$(node -e "
+            const src = require('fs').readFileSync('./main.js','utf8');
+            console.log(src.match(/const VERSION = \"([^\"]+)\"/)[1]);
+          ")
+          curl -sL -o pkg.tgz "https://registry.npmjs.org/plantuml-rs/-/plantuml-rs-${PKG_VERSION}.tgz"
+          tar -xzf pkg.tgz package/dist/web/plantuml_wasm_bg.wasm
+          WASM_SHA=$(sha256sum package/dist/web/plantuml_wasm_bg.wasm | cut -d' ' -f1)
+          MAIN_SHA=$(node -e "
+            const src = require('fs').readFileSync('./main.js','utf8');
+            console.log(src.match(/const WASM_SHA256 = \"([^\"]+)\"/)[1]);
+          ")
+          if [ "$WASM_SHA" != "$MAIN_SHA" ]; then
+            echo "sha256 mismatch: npm wasm $WASM_SHA vs main.js $MAIN_SHA"
+            exit 1
+          fi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            manifest.json main.js icon.svg README.md LICENSE \
+            package/dist/web/plantuml_wasm_bg.wasm \
+            --title "PlantUML $GITHUB_REF_NAME" \
+            --generate-notes

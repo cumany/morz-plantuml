@@ -1,0 +1,19 @@
+{
+  "id": "morz.plantuml",
+  "name": "PlantUML",
+  "version": "1.0.0",
+  "description": "PlantUML 图离线渲染：Rust 原生引擎，无需 Java / Graphviz，源码不出本机。",
+  "author": "Morz",
+  "repo": "cumany/morz-plantuml",
+  "sdk": 1,
+  "permissions": [
+    "http"
+  ],
+  "network": [
+    "https://github.com/cumany/morz-plantuml/releases/download/*",
+    "https://objects.githubusercontent.com/*",
+    "https://unpkg.com/plantuml-rs@0.5.7/*",
+    "https://cdn.jsdelivr.net/npm/plantuml-rs@0.5.7/*"
+  ],
+  "minAppVersion": "0.3.5"
+}
