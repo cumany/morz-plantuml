@@ -1,8 +1,15 @@
 {
   "id": "morz.plantuml",
   "name": "PlantUML",
-  "version": "1.0.0",
-  "description": "PlantUML 图离线渲染：Rust 原生引擎，无需 Java / Graphviz，源码不出本机。",
+  "nameI18n": {
+    "zh": "PlantUML 图"
+  },
+  "version": "1.0.1",
+  "description": "Render PlantUML diagrams offline with a native Rust engine. No Java or Graphviz; source never leaves your machine.",
+  "descriptionI18n": {
+    "zh": "PlantUML 图离线渲染：Rust 原生引擎，无需 Java / Graphviz，源码不出本机。"
+  },
+  "category": "visualization",
   "author": "Morz",
   "repo": "cumany/morz-plantuml",
   "sdk": 1,

@@ -8,6 +8,9 @@
 //   首次使用按资产链下载 → sha256 校验（不过不落盘、不实例化）→ 存插件存储缓存。
 // 升级 wasm 版本：同步改 VERSION / WASM_SHA256 / ASSETS / GLUE（缓存 key 带版本，自动失效）。
 const VERSION = "0.5.7";
+
+// 语言解析：activate 时接上宿主 ctx.i18n；旧宿主/单测默认中文
+let tr = (key, en, zh) => zh;
 // 渲染样式。暗色用 .theme-dark 祖先选择器而不是 JS 类：编辑器（html.theme-dark）、
 // 导出 HTML/PDF（body.theme-dark，勾选跟随主题且为暗色时）、全屏查看器（画布继承
 // 此标记）三处自动一致，切主题无需重新渲染。
@@ -43,15 +46,16 @@ async function sha256Hex(bytes) {
 /** 纯逻辑：按资产链下载 wasm 并做 sha256 校验；全部失败抛最后一个错。
  *  expectedSha 供单测注入（生产用钉死的 WASM_SHA256）。 */
 async function fetchWasm(http, expectedSha = WASM_SHA256) {
-  let lastError = new Error("没有可用的资产源");
+  let lastError = new Error(tr("plantuml.noAsset", "No usable asset source", "没有可用的资产源"));
   for (const url of ASSETS) {
     try {
       const res = await http.request(url, { responseType: "bytes" });
       const bytes = res.bytes;
-      if (!bytes || bytes.length === 0) throw new Error("响应为空");
+      if (!bytes || bytes.length === 0) throw new Error(tr("plantuml.emptyResponse", "Empty response", "响应为空"));
       const hash = await sha256Hex(bytes);
       if (hash !== expectedSha) {
-        throw new Error(`sha256 校验失败（期望 ${expectedSha.slice(0, 12)}…，实际 ${hash.slice(0, 12)}…），已拒绝`);
+        throw new Error(tr("plantuml.shaMismatch", "sha256 mismatch (expected {expected}…, got {actual}…); download rejected", "sha256 校验失败（期望 {expected}…，实际 {actual}…），已拒绝")
+          .replace("{expected}", expectedSha.slice(0, 12)).replace("{actual}", hash.slice(0, 12)));
       }
       return bytes;
     } catch (error) { lastError = error; }
@@ -65,6 +69,7 @@ function cacheKey(version = VERSION) {
 }
 
 async function activate(ctx) {
+  tr = (key, en, zh) => ctx.i18n?.t(key, { en, zh }) ?? zh;
   const assets = ctx.storage.scope("assets");
   let enginePromise = null;
 
@@ -130,13 +135,13 @@ async function activate(ctx) {
       const hint = document.createElement("div");
       hint.className = "morz-diagram-loading";
       hint.textContent = cached
-        ? "正在初始化 PlantUML 渲染引擎…"
-        : "正在下载 PlantUML 渲染引擎（约 6.4MB，仅首次需要）…";
+        ? tr("plantuml.init", "Initializing the PlantUML engine…", "正在初始化 PlantUML 渲染引擎…")
+        : tr("plantuml.download", "Downloading the PlantUML engine (about 6.4 MB, first time only)…", "正在下载 PlantUML 渲染引擎（约 6.4MB，仅首次需要）…");
       el.replaceChildren(hint);
     }
     const engine = await ensureEngine();
     const svg = engine(source);
-    if (!svg || !svg.includes("<svg")) throw new Error("渲染结果不是 SVG");
+    if (!svg || !svg.includes("<svg")) throw new Error(tr("plantuml.notSvg", "The renderer did not return SVG", "渲染结果不是 SVG"));
     controlsByBlock.get(el)?.();
     controlsByBlock.delete(el);
     el.textContent = "";
